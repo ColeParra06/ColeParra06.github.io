@@ -105,6 +105,55 @@
     "text": "Sources\nData from [TidyTuesday, September 23, 2025](https://github.com/rfordatascience/tidytuesday/blob/main/data/2025/2025-09-23/readme.md), curated by Jessica Moore.\nOriginal source: FIDE (International Chess Federation). (2025). *Standard Rating List, September 2025*. https://ratings.fide.com/download_lists.phtml"
   },
   {
+    "objectID": "sql_project.html",
+    "href": "sql_project.html",
+    "title": "SQL Project",
+    "section": "",
+    "text": "For this project, I used SQL to explore traffic stop data from the Stanford Open Policing Project. I chose three police departments from cities of different sizes, from different parts in the country, with Los Angeles, California; Lubbock, Texas; and Idaho Falls; Idaho. For these departments, I explored whether their stop patterns look alike for how the stops change from year to year and whether the stops were pedestrian stops compared to vehicular stops."
+  },
+  {
+    "objectID": "sql_project.html#introduction",
+    "href": "sql_project.html#introduction",
+    "title": "SQL Project",
+    "section": "",
+    "text": "For this project, I used SQL to explore traffic stop data from the Stanford Open Policing Project. I chose three police departments from cities of different sizes, from different parts in the country, with Los Angeles, California; Lubbock, Texas; and Idaho Falls; Idaho. For these departments, I explored whether their stop patterns look alike for how the stops change from year to year and whether the stops were pedestrian stops compared to vehicular stops."
+  },
+  {
+    "objectID": "sql_project.html#data",
+    "href": "sql_project.html#data",
+    "title": "SQL Project",
+    "section": "Data",
+    "text": "Data\n\nlibrary(tidyverse)\n\nSys.setenv(MARIADB_TLS_DISABLE_PEER_VERIFICATION = 1)\ncon_traffic &lt;- DBI::dbConnect(\n  RMariaDB::MariaDB(),\n  dbname = \"traffic\",\n  host = Sys.getenv(\"TRAFFIC_HOST\"),\n  user = Sys.getenv(\"TRAFFIC_USER\"),\n  password = Sys.getenv(\"TRAFFIC_PWD\"),\n  bigint = \"numeric\"\n)"
+  },
+  {
+    "objectID": "sql_project.html#stops-over-time",
+    "href": "sql_project.html#stops-over-time",
+    "title": "SQL Project",
+    "section": "Stops Over Time",
+    "text": "Stops Over Time\n\nSELECT 'Los Angeles' AS city, YEAR(date) AS year, COUNT(*) AS num_stops\nFROM ca_los_angeles_2020_04_01\nWHERE date IS NOT NULL\nGROUP BY year\nUNION ALL\nSELECT 'Idaho Falls' AS city, YEAR(date) AS year, COUNT(*) AS num_stops\nFROM id_idaho_falls_2020_04_01\nWHERE date IS NOT NULL\nGROUP BY year\nUNION ALL\nSELECT 'Lubbock' AS city, YEAR(date) AS year, COUNT(*) AS num_stops\nFROM tx_lubbock_2020_04_01\nWHERE date IS NOT NULL\nGROUP BY year\nORDER BY city, year;\n\n\nggplot(stops_year, aes(x = year, y = num_stops)) +\n  geom_line() + \n  geom_point() + \n  facet_wrap(~ city, scales = \"free_y\") +\n  scale_x_continuous(breaks = c(2008, 2012, 2016)) + \n  scale_y_continuous(labels = scales::comma) +\n  labs(\n    title = \"Traffic Stops per Year in Three Cities\",\n    x = \"Year\",\n    y = \"Number of Stops\"\n  )\n\n\n\n\n\n\n\n\nEach graph shows one city, with different scales due to the different sizes of the cities and differing numbers of stops. Even with their significantly different stop numbers, all three cities show a similar trend of a peak in the early 2010s, and then a decline. Idaho Falls shows the most steady decline. The lowest points throughout the data for all three cities is when the graph starts and ends, and this is likely to do with the data starting or stopped being collected midway through the year."
+  },
+  {
+    "objectID": "sql_project.html#pedestrian-vs.-vehicular-stops",
+    "href": "sql_project.html#pedestrian-vs.-vehicular-stops",
+    "title": "SQL Project",
+    "section": "Pedestrian vs. Vehicular Stops",
+    "text": "Pedestrian vs. Vehicular Stops\n\nSELECT 'Los Angeles' AS city, type, COUNT(*) AS num_stops\nFROM ca_los_angeles_2020_04_01\nWHERE type IS NOT NULL\nGROUP BY type\nUNION ALL\nSELECT 'Idaho Falls' AS city, type, COUNT(*) AS num_stops\nFROM id_idaho_falls_2020_04_01\nWHERE type IS NOT NULL\nGROUP BY type\nUNION ALL\nSELECT 'Lubbock' AS city, type, COUNT(*) AS num_stops\nFROM tx_lubbock_2020_04_01\nWHERE type IS NOT NULL\nGROUP BY type\nORDER BY city, type;\n\n\nstops_type\n\n         city       type num_stops\n1 Idaho Falls pedestrian      3628\n2 Idaho Falls  vehicular    101186\n3 Los Angeles pedestrian   1283048\n4 Los Angeles  vehicular   4135353\n5     Lubbock pedestrian     69816\n6     Lubbock  vehicular    476285\n\n\n\nggplot(stops_type, aes(x = city, y = num_stops, fill = type)) + \n  geom_col(position = \"fill\") +\n  scale_y_continuous(labels = scales::percent) +\n  labs(\n    title = \"Share of Pedestrian vs. Vehicular Stops by City\",\n    x = \"City\",\n    y = \"Percent of Stops\",\n    fill = \"Stop Type\"\n  )\n\n\n\n\n\n\n\n\nEach bar is all of a city’s stops. Los Angeles had the most percentage of stops being pedestrian stops, with about 25%, then Lubbock, with about 13%, and Idaho Falls has the least with only around 3%. The percentage of pedestrian stops grows as the city’s population grows, which makes sense as denser cities have more people walking."
+  },
+  {
+    "objectID": "sql_project.html#conclusion",
+    "href": "sql_project.html#conclusion",
+    "title": "SQL Project",
+    "section": "Conclusion",
+    "text": "Conclusion\nIn this project, I pulled data from three tables from the Stanford Open Policing Project database and combined them with UNION ALL. I also used WHERE, GROUP BY, COUNT, YEAR, AS, and ORDER BY to do the data wrangling in SQL. I found that all the cities’ stops peaked in the early 2010s and then declined afterward, and that pedestrian stops came at a higher rate in Los Angeles then it did in the smaller cities. Some limitations were that the three data sets cover slightly different years, and they don’t all record the same variables, which limits the amount of comparisons we can do."
+  },
+  {
+    "objectID": "sql_project.html#citation",
+    "href": "sql_project.html#citation",
+    "title": "SQL Project",
+    "section": "Citation",
+    "text": "Citation\nPierson, E., Simoiu, C., Overgoor, J., Corbett-Davies, S., Jenson, D.,\nShoemaker, A., Ramachandran, V., Barghouty, P., Phillips, C.,\nShroff, R., & Goel, S. (2020). A large-scale analysis of racial\ndisparities in police stops across the United States.\n*Nature Human Behaviour*, 4(7), 736–745.\n\nData from the Stanford Open Policing Project:\n&lt;https://openpolicing.stanford.edu/&gt;"
+  },
+  {
     "objectID": "index.html",
     "href": "index.html",
     "title": "ColeParra06.github.io",
@@ -201,54 +250,5 @@
     "title": "UFC Fights",
     "section": "Sources",
     "text": "Sources\nData from [TidyTuesday, July 7, 2026](https://github.com/rfordatascience/tidytuesday/blob/main/data/2026/2026-07-07/readme.md), curated by Benjamin Smith.\nOriginal source: Smith, B. *fightr: UFC Fight and Athlete Data* (R package). https://github.com/benyamindsmith/fightr. The package compiles data from [UFCStats](http://ufcstats.com/), UFC athlete profiles, Kaggle, and the Octagon API."
-  },
-  {
-    "objectID": "sql_project.html",
-    "href": "sql_project.html",
-    "title": "SQL Project",
-    "section": "",
-    "text": "For this project, I used SQL to explore traffic stop data from the Stanford Open Policing Project. I chose three police departments from cities of different sizes, from different parts in the country, with Los Angeles, California; Lubbock, Texas; and Idaho Falls; Idaho. For these departments, I explored whether their stop patterns look alike for how the stops change from year to year and whether the stops were pedestrian stops compared to vehicular stops."
-  },
-  {
-    "objectID": "sql_project.html#introduction",
-    "href": "sql_project.html#introduction",
-    "title": "SQL Project",
-    "section": "",
-    "text": "For this project, I used SQL to explore traffic stop data from the Stanford Open Policing Project. I chose three police departments from cities of different sizes, from different parts in the country, with Los Angeles, California; Lubbock, Texas; and Idaho Falls; Idaho. For these departments, I explored whether their stop patterns look alike for how the stops change from year to year and whether the stops were pedestrian stops compared to vehicular stops."
-  },
-  {
-    "objectID": "sql_project.html#data",
-    "href": "sql_project.html#data",
-    "title": "SQL Project",
-    "section": "Data",
-    "text": "Data\n\nlibrary(tidyverse)\n\nSys.setenv(MARIADB_TLS_DISABLE_PEER_VERIFICATION = 1)\ncon_traffic &lt;- DBI::dbConnect(\n  RMariaDB::MariaDB(),\n  dbname = \"traffic\",\n  host = Sys.getenv(\"TRAFFIC_HOST\"),\n  user = Sys.getenv(\"TRAFFIC_USER\"),\n  password = Sys.getenv(\"TRAFFIC_PWD\"),\n  bigint = \"numeric\"\n)"
-  },
-  {
-    "objectID": "sql_project.html#stops-over-time",
-    "href": "sql_project.html#stops-over-time",
-    "title": "SQL Project",
-    "section": "Stops Over Time",
-    "text": "Stops Over Time\n\nSELECT 'Los Angeles' AS city, YEAR(date) AS year, COUNT(*) AS num_stops\nFROM ca_los_angeles_2020_04_01\nWHERE date IS NOT NULL\nGROUP BY year\nUNION ALL\nSELECT 'Idaho Falls' AS city, YEAR(date) AS year, COUNT(*) AS num_stops\nFROM id_idaho_falls_2020_04_01\nWHERE date IS NOT NULL\nGROUP BY year\nUNION ALL\nSELECT 'Lubbock' AS city, YEAR(date) AS year, COUNT(*) AS num_stops\nFROM tx_lubbock_2020_04_01\nWHERE date IS NOT NULL\nGROUP BY year\nORDER BY city, year;\n\n\nggplot(stops_year, aes(x = year, y = num_stops)) +\n  geom_line() + \n  geom_point() + \n  facet_wrap(~ city, scales = \"free_y\") +\n  scale_x_continuous(breaks = c(2008, 2012, 2016)) + \n  scale_y_continuous(labels = scales::comma) +\n  labs(\n    title = \"Traffic Stops per Year in Three Cities\",\n    x = \"Year\",\n    y = \"Number of Stops\"\n  )\n\n\n\n\n\n\n\n\nEach graph shows one city, with different scales due to the different sizes of the cities and differing numbers of stops. Even with their significantly different stop numbers, all three cities show a similar trend of a peak in the early 2010s, and then a decline. Idaho Falls shows the most steady decline. The lowest points throughout the data for all three cities is when the graph starts and ends, and this is likely to do with the data starting or stopped being collected midway through the year."
-  },
-  {
-    "objectID": "sql_project.html#pedestrian-vs.-vehicular-stops",
-    "href": "sql_project.html#pedestrian-vs.-vehicular-stops",
-    "title": "SQL Project",
-    "section": "Pedestrian vs. Vehicular Stops",
-    "text": "Pedestrian vs. Vehicular Stops\n\nSELECT 'Los Angeles' AS city, type, COUNT(*) AS num_stops\nFROM ca_los_angeles_2020_04_01\nWHERE type IS NOT NULL\nGROUP BY type\nUNION ALL\nSELECT 'Idaho Falls' AS city, type, COUNT(*) AS num_stops\nFROM id_idaho_falls_2020_04_01\nWHERE type IS NOT NULL\nGROUP BY type\nUNION ALL\nSELECT 'Lubbock' AS city, type, COUNT(*) AS num_stops\nFROM tx_lubbock_2020_04_01\nWHERE type IS NOT NULL\nGROUP BY type\nORDER BY city, type;\n\n\nstops_type\n\n         city       type num_stops\n1 Idaho Falls pedestrian      3628\n2 Idaho Falls  vehicular    101186\n3 Los Angeles pedestrian   1283048\n4 Los Angeles  vehicular   4135353\n5     Lubbock pedestrian     69816\n6     Lubbock  vehicular    476285\n\n\n\nggplot(stops_type, aes(x = city, y = num_stops, fill = type)) + \n  geom_col(position = \"fill\") +\n  scale_y_continuous(labels = scales::percent) +\n  labs(\n    title = \"Share of Pedestrian vs. Vehicular Stops by City\",\n    x = \"City\",\n    y = \"Percent of Stops\",\n    fill = \"Stop Type\"\n  )\n\n\n\n\n\n\n\n\nEach bar is all of a city’s stops. Los Angeles had the most percentage of stops being pedestrian stops, with about 25%, then Lubbock, with about 13%, and Idaho Falls has the least with only around 3%. The percentage of pedestrian stops grows as the city’s population grows, which makes sense as denser cities have more people walking."
-  },
-  {
-    "objectID": "sql_project.html#conclusion",
-    "href": "sql_project.html#conclusion",
-    "title": "SQL Project",
-    "section": "Conclusion",
-    "text": "Conclusion\nIn this project, I pulled data from three tables from the Stanford Open Policing Project database and combined them with UNION ALL. I also used WHERE, GROUP BY, COUNT, YEAR, AS, and ORDER BY to do the data wrangling in SQL. I found that all the cities’ stops peaked in the early 2010s and then declined afterward, and that pedestrian stops came at a higher rate in Los Angeles then it did in the smaller cities. Some limitations were that the three data sets cover slightly different years, and they don’t all record the same variables, which limits the amount of comparisons we can do."
-  },
-  {
-    "objectID": "sql_project.html#citation",
-    "href": "sql_project.html#citation",
-    "title": "SQL Project",
-    "section": "Citation",
-    "text": "Citation\nPierson, E., Simoiu, C., Overgoor, J., Corbett-Davies, S., Jenson, D.,\nShoemaker, A., Ramachandran, V., Barghouty, P., Phillips, C.,\nShroff, R., & Goel, S. (2020). A large-scale analysis of racial\ndisparities in police stops across the United States.\n*Nature Human Behaviour*, 4(7), 736–745.\n\nData from the Stanford Open Policing Project:\n&lt;https://openpolicing.stanford.edu/&gt;"
   }
 ]
