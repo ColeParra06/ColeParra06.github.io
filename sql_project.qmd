@@ -1,0 +1,121 @@
+---
+title: "SQL Project"
+execute:
+  warning: false
+  message: false
+---
+
+## Introduction
+
+For this project, I used SQL to explore traffic stop data from the Stanford Open Policing Project. I chose three police departments from cities of different sizes, from different parts in the country, with Los Angeles, California; Lubbock, Texas; and Idaho Falls; Idaho. For these departments, I explored whether their stop patterns look alike for how the stops change from year to year and whether the stops were pedestrian stops compared to vehicular stops.
+
+## Data
+
+```{r}
+library(tidyverse)
+
+Sys.setenv(MARIADB_TLS_DISABLE_PEER_VERIFICATION = 1)
+con_traffic <- DBI::dbConnect(
+  RMariaDB::MariaDB(),
+  dbname = "traffic",
+  host = Sys.getenv("TRAFFIC_HOST"),
+  user = Sys.getenv("TRAFFIC_USER"),
+  password = Sys.getenv("TRAFFIC_PWD"),
+  bigint = "numeric"
+)
+```
+
+## Stops Over Time
+
+```{sql}
+--| connection: con_traffic
+--| output.var: "stops_year"
+SELECT 'Los Angeles' AS city, YEAR(date) AS year, COUNT(*) AS num_stops
+FROM ca_los_angeles_2020_04_01
+WHERE date IS NOT NULL
+GROUP BY year
+UNION ALL
+SELECT 'Idaho Falls' AS city, YEAR(date) AS year, COUNT(*) AS num_stops
+FROM id_idaho_falls_2020_04_01
+WHERE date IS NOT NULL
+GROUP BY year
+UNION ALL
+SELECT 'Lubbock' AS city, YEAR(date) AS year, COUNT(*) AS num_stops
+FROM tx_lubbock_2020_04_01
+WHERE date IS NOT NULL
+GROUP BY year
+ORDER BY city, year;
+```
+
+```{r}
+ggplot(stops_year, aes(x = year, y = num_stops)) +
+  geom_line() + 
+  geom_point() + 
+  facet_wrap(~ city, scales = "free_y") +
+  scale_x_continuous(breaks = c(2008, 2012, 2016)) + 
+  scale_y_continuous(labels = scales::comma) +
+  labs(
+    title = "Traffic Stops per Year in Three Cities",
+    x = "Year",
+    y = "Number of Stops"
+  )
+```
+
+Each graph shows one city, with different scales due to the different sizes of the cities and differing numbers of stops. Even with their significantly different stop numbers, all three cities show a similar trend of a peak in the early 2010s, and then a decline. Idaho Falls shows the most steady decline. The lowest points throughout the data for all three cities is when the graph starts and ends, and this is likely to do with the data starting or stopped being collected midway through the year.
+
+## Pedestrian vs. Vehicular Stops
+
+```{sql}
+--| connection: con_traffic
+--| output.var: "stops_type"
+SELECT 'Los Angeles' AS city, type, COUNT(*) AS num_stops
+FROM ca_los_angeles_2020_04_01
+WHERE type IS NOT NULL
+GROUP BY type
+UNION ALL
+SELECT 'Idaho Falls' AS city, type, COUNT(*) AS num_stops
+FROM id_idaho_falls_2020_04_01
+WHERE type IS NOT NULL
+GROUP BY type
+UNION ALL
+SELECT 'Lubbock' AS city, type, COUNT(*) AS num_stops
+FROM tx_lubbock_2020_04_01
+WHERE type IS NOT NULL
+GROUP BY type
+ORDER BY city, type;
+```
+
+```{r}
+stops_type
+```
+
+```{r}
+ggplot(stops_type, aes(x = city, y = num_stops, fill = type)) + 
+  geom_col(position = "fill") +
+  scale_y_continuous(labels = scales::percent) +
+  labs(
+    title = "Share of Pedestrian vs. Vehicular Stops by City",
+    x = "City",
+    y = "Percent of Stops",
+    fill = "Stop Type"
+  )
+```
+
+Each bar is all of a city's stops. Los Angeles had the most percentage of stops being pedestrian stops, with about 25%, then Lubbock, with about 13%, and Idaho Falls has the least with only around 3%. The percentage of pedestrian stops grows as the city's population grows, which makes sense as denser cities have more people walking.
+
+## Conclusion
+
+In this project, I pulled data from three tables from the Stanford Open Policing Project database and combined them with UNION ALL. I also used WHERE, GROUP BY, COUNT, YEAR, AS, and ORDER BY to do the data wrangling in SQL. I found that all the cities' stops peaked in the early 2010s and then declined afterward, and that pedestrian stops came at a higher rate in Los Angeles then it did in the smaller cities. Some limitations were that the three data sets cover slightly different years, and they don't all record the same variables, which limits the amount of comparisons we can do.
+
+## Citation
+
+```         
+Pierson, E., Simoiu, C., Overgoor, J., Corbett-Davies, S., Jenson, D.,
+Shoemaker, A., Ramachandran, V., Barghouty, P., Phillips, C.,
+Shroff, R., & Goel, S. (2020). A large-scale analysis of racial
+disparities in police stops across the United States.
+*Nature Human Behaviour*, 4(7), 736–745.
+
+Data from the Stanford Open Policing Project:
+<https://openpolicing.stanford.edu/>
+```

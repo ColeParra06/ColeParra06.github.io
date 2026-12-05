@@ -20,6 +20,8 @@ website:
             href: simulating_playoff_series.qmd
       - text: "DraftKings Data Ethics"
         href: draftkings_ethics.qmd
+      - text: "SQL Police Stops"
+        href: sql_project.qmd
 
 format:
   html:
