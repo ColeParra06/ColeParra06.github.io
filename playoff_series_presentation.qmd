@@ -1,4 +1,4 @@
- ---
+---
 title: "Analyzing Playoff Series"
 subtitle: "How series length changes the effects of home-field advantage and team skill"
 author: "Cole Parra"
@@ -22,37 +22,37 @@ library(tidyverse)
 set.seed(4747)
 
 home_schedule <- list(
-  '1' = c(TRUE),
-  '3' = c(TRUE, FALSE, TRUE),
-  '5' = c(TRUE, TRUE, FALSE, FALSE, TRUE),
-  '7' = c(TRUE, TRUE, FALSE, FALSE, TRUE, FALSE, TRUE)
+'1' = c(TRUE),
+'3' = c(TRUE, FALSE, TRUE),
+'5' = c(TRUE, TRUE, FALSE, FALSE, TRUE),
+'7' = c(TRUE, TRUE, FALSE, FALSE, TRUE, FALSE, TRUE)
 )
 
 # Play one series game by game until a team has enough wins; returns TRUE if Team A wins
 play_series <- function(p, games = 7, hfa = 0) {
-  home <- home_schedule[[as.character(games)]]
-  needed <- (games + 1) / 2
-  wins_a <- 0
-  wins_b <- 0
-  g <- 0
-  while (wins_a < needed & wins_b < needed) {
-    g <- g + 1
-    if (home[g]) {
-      p_game <- p + hfa
-    } else {
-      p_game <- p - hfa
-    }
-    if (runif(1) < p_game) {
-      wins_a <- wins_a + 1
-    } else {
-      wins_b <- wins_b + 1
-    }
-  }
-  return(wins_a == needed)
+home <- home_schedule[[as.character(games)]]
+needed <- (games + 1) / 2
+wins_a <- 0
+wins_b <- 0
+g <- 0
+while (wins_a < needed & wins_b < needed) {
+g <- g + 1
+if (home[g]) {
+p_game <- p + hfa
+} else {
+p_game <- p - hfa
+}
+if (runif(1) < p_game) {
+wins_a <- wins_a + 1
+} else {
+wins_b <- wins_b + 1
+}
+}
+return(wins_a == needed)
 }
 
 win_prob <- function(p, games, hfa = 0, reps = 10000) {
-  map_lgl(1:reps, \(i) play_series(p, games, hfa)) |> mean()
+map_lgl(1:reps, \(i) play_series(p, games, hfa)) |> mean()
 }
 ```
 
@@ -104,20 +104,20 @@ win_prob <- function(p, games, hfa = 0, reps = 10000) {
 #| fig-alt: "Line chart with four S-shaped curves, one for each series length. All curves cross at 0.5. Longer series bend further from the dashed diagonal line. At a single-game probability of 0.6, Team A wins about 60 percent of best of 1 series and about 71 percent of best of 7 series."
 # Simulate every combination of p and series length with no home-field advantage
 length_sims <- expand_grid(
-  p = seq(0.3, 0.7, by = 0.05),
-  games = c(1, 3, 5, 7)
+p = seq(0.3, 0.7, by = 0.05),
+games = c(1, 3, 5, 7)
 ) |>
-  mutate(win_prob = map2_dbl(p, games, win_prob))
+mutate(win_prob = map2_dbl(p, games, win_prob))
 
 ggplot(length_sims, aes(x = p, y = win_prob, color = factor(games))) +
-  geom_line() +
-  geom_point() +
-  geom_abline(slope = 1, intercept = 0, linetype = "dashed", color = "gray50") +
-  labs(
-    x = "Team A's single game win probability",
-    y = "Probability Team A wins the series",
-    color = "Best of (games)"
-  )
+geom_line() +
+geom_point() +
+geom_abline(slope = 1, intercept = 0, linetype = "dashed", color = "gray50") +
+labs(
+x = "Team A's single game win probability",
+y = "Probability Team A wins the series",
+color = "Best of (games)"
+)
 ```
 
 A team that wins 55% of its games only wins a best of 7 about **61%** of the time.
@@ -139,20 +139,20 @@ A team that wins 55% of its games only wins a best of 7 about **61%** of the tim
 #| fig-alt: "Line chart with four lines, one per series length, all starting at 0.5 with no home-field advantage. The best of 1 line rises fastest, to about 0.65 at an advantage of 0.15, while the best of 7 line rises the least, to about 0.55."
 # Simulate evenly matched teams across home-field advantage values
 hfa_sims <- expand_grid(
-  p = 0.5,
-  games = c(1, 3, 5, 7),
-  hfa = seq(0, 0.15, by = 0.015)
+p = 0.5,
+games = c(1, 3, 5, 7),
+hfa = seq(0, 0.15, by = 0.015)
 ) |>
-  mutate(win_prob = pmap_dbl(list(p, games, hfa), win_prob))
+mutate(win_prob = pmap_dbl(list(p, games, hfa), win_prob))
 
 ggplot(hfa_sims, aes(x = hfa, y = win_prob, color = factor(games))) +
-  geom_line() +
-  geom_point() +
-  labs(
-    x = "Home-field advantage",
-    y = "Probability team with HFA wins",
-    color = "Best of (games)"
-  )
+geom_line() +
+geom_point() +
+labs(
+x = "Home-field advantage",
+y = "Probability team with HFA wins",
+color = "Best of (games)"
+)
 ```
 
 For evenly matched teams at the largest advantage: **65%** in a best of 1 vs. **55%** in a best of 7.

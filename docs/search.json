@@ -250,5 +250,61 @@
     "title": "UFC Fights",
     "section": "Sources",
     "text": "Sources\nData from [TidyTuesday, July 7, 2026](https://github.com/rfordatascience/tidytuesday/blob/main/data/2026/2026-07-07/readme.md), curated by Benjamin Smith.\nOriginal source: Smith, B. *fightr: UFC Fight and Athlete Data* (R package). https://github.com/benyamindsmith/fightr. The package compiles data from [UFCStats](http://ufcstats.com/), UFC athlete profiles, Kaggle, and the Octagon API."
+  },
+  {
+    "objectID": "playoff_series_presentation.html#the-question",
+    "href": "playoff_series_presentation.html#the-question",
+    "title": "Analyzing Playoff Series",
+    "section": "The Question",
+    "text": "The Question\n\nLeagues decide champions with series of different lengths: one game, best of 3, 5, or 7\nDoes a longer series actually make the better team more likely to win?\nHow much does home-field advantage matter?"
+  },
+  {
+    "objectID": "playoff_series_presentation.html#the-model",
+    "href": "playoff_series_presentation.html#the-model",
+    "title": "Analyzing Playoff Series",
+    "section": "The Model",
+    "text": "The Model\n\np: Team A’s chance of winning one game (Team A is the higher seed)\nSeries length: best of 1, 3, 5, or 7\nHome-field advantage (hfa): added to p at home, subtracted on the road\nTeam A always gets the extra home game\n\n\n\n\nSeries\nTeam A home (H) / away (A)\n\n\n\n\nBest of 1\nH\n\n\nBest of 3\nH, A, H\n\n\nBest of 5\nH, H, A, A, H\n\n\nBest of 7\nH, H, A, A, H, A, H"
+  },
+  {
+    "objectID": "playoff_series_presentation.html#how-the-simulation-works",
+    "href": "playoff_series_presentation.html#how-the-simulation-works",
+    "title": "Analyzing Playoff Series",
+    "section": "How the Simulation Works",
+    "text": "How the Simulation Works\n\nPlay one series game by game, using a random number to decide each game\nStop when one team has enough wins (4 in a best of 7)\nRepeat 10,000 times for each setting\nThe share of series Team A won = its chance of winning the series"
+  },
+  {
+    "objectID": "playoff_series_presentation.html#team-skill",
+    "href": "playoff_series_presentation.html#team-skill",
+    "title": "Analyzing Playoff Series",
+    "section": "Team Skill",
+    "text": "Team Skill\n\nQuestion: If Team A is better, how much does a longer series help it win?\nNo home-field advantage, so the only difference is team skill\nx-axis: Team A’s chance of winning a single game (0.3 to 0.7)\ny-axis: Team A’s chance of winning the whole series\nOne line for each series length (best of 1, 3, 5, 7)\nDashed line: where the series chance equals the single-game chance"
+  },
+  {
+    "objectID": "playoff_series_presentation.html#result-1-longer-series-help-the-better-team",
+    "href": "playoff_series_presentation.html#result-1-longer-series-help-the-better-team",
+    "title": "Analyzing Playoff Series",
+    "section": "Result 1: Longer Series Help the Better Team",
+    "text": "Result 1: Longer Series Help the Better Team\n\nA team that wins 55% of its games only wins a best of 7 about 61% of the time."
+  },
+  {
+    "objectID": "playoff_series_presentation.html#home-field-advantage",
+    "href": "playoff_series_presentation.html#home-field-advantage",
+    "title": "Analyzing Playoff Series",
+    "section": "Home-Field Advantage",
+    "text": "Home-Field Advantage\n\nQuestion: If the teams are evenly matched, how much does home field help?\nBoth teams have p = 0.5, so the only difference is home-field advantage\nTeam A, the higher seed, gets the extra home game\nx-axis: size of the home-field advantage (0 to 0.15), added to p at home and subtracted on the road\ny-axis: Team A’s chance of winning the series\nOne line for each series length"
+  },
+  {
+    "objectID": "playoff_series_presentation.html#result-2-home-field-matters-most-in-short-series",
+    "href": "playoff_series_presentation.html#result-2-home-field-matters-most-in-short-series",
+    "title": "Analyzing Playoff Series",
+    "section": "Result 2: Home Field Matters Most in Short Series",
+    "text": "Result 2: Home Field Matters Most in Short Series\n\nFor evenly matched teams at the largest advantage: 65% in a best of 1 vs. 55% in a best of 7."
+  },
+  {
+    "objectID": "playoff_series_presentation.html#takeaways",
+    "href": "playoff_series_presentation.html#takeaways",
+    "title": "Analyzing Playoff Series",
+    "section": "Takeaways",
+    "text": "Takeaways\n\nTeam skill: Longer series help the better team. A 70% team wins a best of 7 about 87% of the time.\nHome field: Matters a lot in a single game (65% for an evenly matched team at the largest advantage), but only a little in a best of 7 (55%).\nFor leagues: Longer series give the better team the best chance. In single-game playoffs, seeding and home field matter more than which team is better."
   }
 ]
