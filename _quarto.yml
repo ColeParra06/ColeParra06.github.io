@@ -22,7 +22,8 @@ website:
         href: draftkings_ethics.qmd
       - text: "SQL Police Stops"
         href: sql_project.qmd
-
+      - text: "Presentation: Playoff Series"
+        href: playoff_series_presentation.qmd
 format:
   html:
     theme:
