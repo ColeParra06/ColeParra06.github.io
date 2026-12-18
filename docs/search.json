@@ -1,0 +1,254 @@
+[
+  {
+    "objectID": "resources.html",
+    "href": "resources.html",
+    "title": "All my favorite resources!",
+    "section": "",
+    "text": "."
+  },
+  {
+    "objectID": "simulating_playoff_series.html",
+    "href": "simulating_playoff_series.html",
+    "title": "Simulating Playoff Series Length",
+    "section": "",
+    "text": "In this project, I will simulate playoff series between two teams and see how sensitive the outcome is to how favored a team is, how long the series is, and home-field advantage. I will write a function that plays out a series game by game, with the games decided by Team A’s win probability. I will use map() variants to run the series thousands of times across different values in the parameters. At the end I will show how often Team A wins based on the different parameters.\n\n\nCode\nlibrary(tidyverse)\nset.seed(4747)"
+  },
+  {
+    "objectID": "simulating_playoff_series.html#introduction",
+    "href": "simulating_playoff_series.html#introduction",
+    "title": "Simulating Playoff Series Length",
+    "section": "",
+    "text": "In this project, I will simulate playoff series between two teams and see how sensitive the outcome is to how favored a team is, how long the series is, and home-field advantage. I will write a function that plays out a series game by game, with the games decided by Team A’s win probability. I will use map() variants to run the series thousands of times across different values in the parameters. At the end I will show how often Team A wins based on the different parameters.\n\n\nCode\nlibrary(tidyverse)\nset.seed(4747)"
+  },
+  {
+    "objectID": "simulating_playoff_series.html#the-model",
+    "href": "simulating_playoff_series.html#the-model",
+    "title": "Simulating Playoff Series Length",
+    "section": "The model",
+    "text": "The model\nTeam A will be the higher seed (ranking) in the series. Having home-field advantage (hfa) will increase “p”, the chance of winning the game, and being away from home will lower it by the same amount. The home schedule will follow this format:\nBest of 1: Team A at home\nBest of 3: home, away, home\nBest of 5: home, home, away, away, home\nBest of 7: home, home, away, away, home, away, home\nplay_series() will play one game at a time until a team has won the majority, and returns ‘TRUE’ if team A won.\n\n\nCode\n# Which games Team A plays at home (TRUE) or away (FALSE) for each series length\nhome_schedule &lt;- list(\n  '1' = c(TRUE),\n  '3' = c(TRUE, FALSE, TRUE),\n  '5' = c(TRUE, TRUE, FALSE, FALSE, TRUE),\n  '7' = c(TRUE, TRUE, FALSE, FALSE, TRUE, FALSE, TRUE)\n)\n\n# Play a series one game at a time until one team has won enough games. Returns TRUE if Team A wins\nplay_series &lt;- function(p, games = 7, hfa = 0) {\n  home &lt;- home_schedule[[as.character(games)]]\n  needed &lt;- (games + 1) / 2\n  wins_a &lt;- 0\n  wins_b &lt;- 0\n  g &lt;- 0\n  while (wins_a &lt; needed & wins_b &lt; needed) {\n    g &lt;- g + 1\n    if (home[g]) {\n      p_game &lt;- p + hfa\n    } else {\n      p_game &lt;- p - hfa\n    }\n    if (runif(1) &lt; p_game) {\n      wins_a &lt;- wins_a + 1\n    } else {\n      wins_b &lt;- wins_b + 1\n    }\n  }\n  return(wins_a == needed)\n}\n\n\nA series is random, so to estimate the probability that Team A wins, the function win_prob() uses map_lgl() to play the series 2000 times and returns the prop. that Team A won.\n\n\nCode\nwin_prob &lt;- function(p, games, hfa = 0, reps = 10000) {\n  map_lgl(1:reps, \\(i) play_series(p, games, hfa)) |&gt; mean()\n}"
+  },
+  {
+    "objectID": "simulating_playoff_series.html#how-series-length-changes-the-outcome",
+    "href": "simulating_playoff_series.html#how-series-length-changes-the-outcome",
+    "title": "Simulating Playoff Series Length",
+    "section": "How series length changes the outcome",
+    "text": "How series length changes the outcome\nI will turn off hfa and vary Team A’s p from 0.3 to 0.7 for each series length, and using map2_dbl(), run the simulation with every combination.\n\n\nCode\np_values &lt;- seq(0.3, 0.7, by = 0.05)\ngame_values &lt;- c(1, 3, 5, 7)\n\n# Simulate every combination of p and series length, and plots with a line chart\nlength_sims &lt;- tibble(\n  p = rep(p_values, times = length(game_values)),\n  games = rep(game_values, each = length(p_values))\n) |&gt;\n  mutate(win_prob = map2_dbl(p, games, win_prob))\n\nggplot(length_sims, aes(x = p, y = win_prob, color = factor(games))) + \n  geom_line() + \n  geom_point() + \n  geom_abline(slope = 1, intercept = 0, linetype = \"dashed\", color = \"gray50\") + \n  labs(title = \"Probability Team A wins the series, by series length\",\n       x = \"Team As single game win probability\",\n       y = \"Probability Team A wins the series\",\n       color = \"Best of (games)\")\n\n\n\n\n\nProbability that Team A wins the series by its single-game win probability and series length. Home field advantage is not a factor.\n\n\n\n\nEvery one of the curves passes through right around 0.5. This shows that if teams are evenly matched, both teams have even chances of winning no matter how long the series is. The further away from 0.5, the longer series give the better team a higher chance of winning. However, the effect is smaller then one may expect. A team that has a 55% chance of winning every game only wins the best of 7 series around 60% of the time."
+  },
+  {
+    "objectID": "simulating_playoff_series.html#how-home-field-advantage-matters",
+    "href": "simulating_playoff_series.html#how-home-field-advantage-matters",
+    "title": "Simulating Playoff Series Length",
+    "section": "How home-field advantage matters",
+    "text": "How home-field advantage matters\nNext, we will put two evenly matched teams against each other, so any the only difference in p for the two teams will come from home-field advantage. I will vary the advantage from 0 to 0.15 for all the of the different length of the series. I will do this using pmap_dbl(), because there will be three changing inputs.\n\n\nCode\nhfa_values &lt;- seq(0, 0.15, by = 0.015)\n\n# Simulate evenly matched teams across different home-field advantage values, then plots with a line chart\nhfa_sims &lt;- tibble(\n  p = 0.5,\n  games = rep(game_values, each = length(hfa_values)),\n  hfa = rep(hfa_values, times = length(game_values))\n) |&gt;\n  mutate(win_prob = pmap_dbl(list(p, games, hfa), win_prob))\n\nggplot(hfa_sims, aes(x = hfa, y = win_prob, color = factor(games))) + \n  geom_line() +\n  geom_point() +\n  labs(\n    title = \"Effect of Home-Field Advantage on Evenly Matched Teams\",\n    x = \"Home-field advantage effect on p\",\n    y = \"Probability team with HFA wins\",\n    color = \"Best of (games)\"\n  )\n\n\n\n\n\nProbability that the team with home-field advantage wins the series when both teams are evenly matched, by the size of the advantage and series length.\n\n\n\n\nAs expected, having no hfa effect at all, all 4 different series length are scattered very closely around a 0.5 win probability. As the hfa grows, Team A’s chances rise, but by varying amounts based on the series length. In a best of 1, Team A gets the most benefit because they get the only home game, which is why as the effect grows, their probability soars way higher then the rest of the series, being close to a .1 higher probability then the best of 3, the one the hfa had the second highest effect on. The longer the series, the lower the effect of hfa had on the series outcome. There is a point for the best of 7 series where the hfa increases p by 0.09, where Team A only has a 0.5 chance of winning the series. It is even lower then when the hfa is 0 for the best of 7 series. This all shows that hfa has more effect on short series."
+  },
+  {
+    "objectID": "simulating_playoff_series.html#conclusion",
+    "href": "simulating_playoff_series.html#conclusion",
+    "title": "Simulating Playoff Series Length",
+    "section": "Conclusion",
+    "text": "Conclusion\nI wrote a function that simulates a playoff series game by game, and used map_lgl(), map2_dbl(), pmap_dbl() to estimate series win probabilities across different team strengths, series lengths, and effects of home-field advantage. Longer series do slightly favor the better team, while series between closely matched teams are mostly 50/50 at any length. Home-field advantage gives the higher ranked team a large advantage in short series, but only a small advantage in a best of 7. These results suggest that leagues that have longer series usually have the best team win more often, while leagues that have shorter series usually favor a teams ranking and home-field advantage rather than the strength of the team."
+  },
+  {
+    "objectID": "billboard.html",
+    "href": "billboard.html",
+    "title": "Billboard Hot 100",
+    "section": "",
+    "text": "The Billboard Hot 100 is the ranking of the 100 most popular songs in the United States at a given week. It has kept track of this every week since 1958. The data will be from a Tidy Tuesday analysis that uses every Hot 100 chart from 1958 to May 2021. My analysis will look into the rate Hot 100 songs have been collaborated on, whether more song titles have started with “I” or “You”, and how the average number of words in song titles has changed over time."
+  },
+  {
+    "objectID": "billboard.html#introduction",
+    "href": "billboard.html#introduction",
+    "title": "Billboard Hot 100",
+    "section": "",
+    "text": "The Billboard Hot 100 is the ranking of the 100 most popular songs in the United States at a given week. It has kept track of this every week since 1958. The data will be from a Tidy Tuesday analysis that uses every Hot 100 chart from 1958 to May 2021. My analysis will look into the rate Hot 100 songs have been collaborated on, whether more song titles have started with “I” or “You”, and how the average number of words in song titles has changed over time."
+  },
+  {
+    "objectID": "billboard.html#analysis",
+    "href": "billboard.html#analysis",
+    "title": "Billboard Hot 100",
+    "section": "Analysis",
+    "text": "Analysis\n\n\nCode\n3 # Load the weekly Hot 100 song data\n\n\n[1] 3\n\n\nCode\nlibrary(tidyverse)\n\nbillboard &lt;- read_csv(\"data/billboard.csv\")\n\n\nEach row in the data is one song on one week’s Hot 100 chart, counting from August 1958 to May 2021. ‘week_id’ (chart date), ‘song’ (title), ‘performer’ (artist), and ‘weeks_on_chart’ (# of weeks on the chart) are used. To make sure each song is only on there once, it only keeps the songs first week on the chart.\n\n\nCode\n# Keep each song's first week on the chart and add its year and decade\nsongs &lt;- billboard |&gt;\n  filter(weeks_on_chart == 1) |&gt;\n  mutate(\n    year = year(mdy(week_id)),\n    decade = str_c(str_sub(year, 1, 3), \"0s\")\n  )\n\n\n\nHow songs are collaborated on over time\nIt seems like more and more throughout the years that top songs contained features and multiple artists. I wanted to see if collaborations have actually become more common.\n\n\nCode\n# Count songs with multiple artists, then plot each years prop.\nsongs &lt;- songs |&gt;\n  mutate(\n    collaboration = str_detect(performer, \"Featuring|Feat\\\\.|&| x | With |Duet\")\n  )\n\nsongs |&gt;\n  group_by(year) |&gt;\n  summarize(prop_collab = mean(collaboration)) |&gt;\n  ggplot(aes(x = year, y = prop_collab)) + \n  geom_line(linewidth = 0.67) +\n  labs(\n    x = \"Year song first charted\",\n    y = \"Proportion of songs\",\n    title = \"Proportion of Hot 100 songs with multiple artists\"\n  )\n\n\n\n\n\nProportion of new Hot 100 songs each year credited to more than one artist.\n\n\n\n\nSongs that have been collaborated on, which include songs that have someone featured or have multiple artists credited, have greatly increased since the Billboard Hot 100 was introduced in 1958. There was a little jump up to about 16% of songs in the late 1960s, but otherwise the proportion stayed very low until the mid 1990s. Around 1995, the collaboration rate in the Hot 100 started rapidly increasing to where we were in 2021, which is around 37%.\n\n\nSongs that start with “I” vs “You”\nMany songs titles come from the singer saying something about them self (“I”), and from the singer saying something about the person the song is directed to (“You”). I wanted to see which one is more common, and if that has changed over time.\n\n\nCode\n# Find titles starting with \"I\" and \"You\" and plot the prop. by decade\nsongs |&gt;\n  mutate(first_word = str_extract(song, \"^(I|You)(?=\\\\s|')\")) |&gt;\n  count(decade, first_word) |&gt;\n  group_by(decade) |&gt;\n  mutate(prop = n / sum(n)) |&gt;\n  filter(!is.na(first_word)) |&gt;\n  ggplot(aes(x = decade, y = prop, fill = first_word)) + \n  geom_col(position = \"dodge\") + \n  labs(\n    x = \"Decade song first charted\",\n    y = \"Proportion of songs\",\n    fill = \"Title starts with\",\n    title = \"Proportions of Hot 100 songs that start with I vs You\"\n  )\n\n\n\n\n\nProportion of new Hot 100 songs in each decade whose title starts with ‘I’ or ‘You’.\n\n\n\n\n“I” is the most common start of the title in Hot 100 titles, and “You” is the third most common. This plot, which includes songs that have an I or You followed by an ’, like I’m and You’re, shows how more songs have started with “I” in every decade throughout history. The difference was highest in the 1960s, where around 7.5% of songs started with “I” and only around 2.5% of songs started with “You”. Since the 1990s, the number of songs on the Hot 100 starting with either word has starkly decreased, with “I” being more than 3 times less common, and “You” being half as common.\n\n\nHow song title length has changed over time\nSong titles today seem shorter than they were in the past. I wanted to see if they really are, so I looked at how the average number of words titles has changed over time.\n\n\nCode\n# Count the words in each title and plot the average per year\nsongs |&gt;\n  mutate(num_words = str_count(song, \"\\\\S+\")) |&gt;\n  group_by(year) |&gt;\n  summarize(avg_words = mean(num_words)) |&gt;\n  ggplot(aes(x = year, y = avg_words)) + \n  geom_line(linewidth = 0.67) + \n  labs(\n    x = \"Year song first charted\",\n    y = \"Average # of words in the title\",\n    title = \"Average # of words in Hot 100 song titles\"\n  )\n\n\n\n\n\nAverage number of words in the titles of new Hot 100 songs each year.\n\n\n\n\nThe number of words per song title in the Hot 100 has decreased severely since 1970. When the chart started in 1958, the average title length increased until it reached about 4.1 words in 1970. After that, it decreased fairly steadily besides a surge up in the late 1990s. After that though, it continues to decrease to where we are today, at fewer then 2.5 words per title."
+  },
+  {
+    "objectID": "billboard.html#sources",
+    "href": "billboard.html#sources",
+    "title": "Billboard Hot 100",
+    "section": "Sources",
+    "text": "Sources\nData from [TidyTuesday, September 14, 2021](https://github.com/rfordatascience/tidytuesday/tree/master/data/2021/2021-09-14).\nOriginal source: Miller, S. (2021). *Billboard Hot 100 1958-Present*. Data.World. https://data.world/kcmillersean/billboard-hot-100-1958-2017. Data scraped from the weekly Hot 100 charts on Billboard.com."
+  },
+  {
+    "objectID": "chess_ratings.html",
+    "href": "chess_ratings.html",
+    "title": "Chess Ratings",
+    "section": "",
+    "text": "The International Chess Federation, FIDE, releases the ratings for chess players each month. The highest title a chess player can earn is Grandmaster. This Tidy Tuesday analysis uses the ratings from September 2025. My analysis will see which countries have the most Grandmasters."
+  },
+  {
+    "objectID": "chess_ratings.html#introduction",
+    "href": "chess_ratings.html#introduction",
+    "title": "Chess Ratings",
+    "section": "",
+    "text": "The International Chess Federation, FIDE, releases the ratings for chess players each month. The highest title a chess player can earn is Grandmaster. This Tidy Tuesday analysis uses the ratings from September 2025. My analysis will see which countries have the most Grandmasters."
+  },
+  {
+    "objectID": "chess_ratings.html#analysis",
+    "href": "chess_ratings.html#analysis",
+    "title": "Chess Ratings",
+    "section": "Analysis",
+    "text": "Analysis\n\nlibrary(tidyverse)\n\n# Load the September 2025 FIDE chess ratings from Tidy Tuesday\nfide_ratings_september &lt;- readr::read_csv('https://raw.githubusercontent.com/rfordatascience/tidytuesday/main/data/2025/2025-09-23/fide_ratings_september.csv')\n\n\n# Count Grandmaster per country and plot the top 10 with a bar chart\nfide_ratings_september |&gt;\n  filter(title == \"GM\") |&gt;\n  count(fed, sort = TRUE) |&gt;\n  slice_head(n = 10) |&gt;\n  ggplot(aes(x = n, y = fct_reorder(fed, n))) + \n  geom_col() + \n  geom_text(aes(label = n), hjust = 1.3) +\n  labs(\n    x = \"# of Grandmasters\",\n    y = \"Country\",\n    title = \"Countries with most Grandmasters\"\n  )\n\n\n\n\nThe ten countries with the most chess Grandmasters from FIDE September 2025 ratings.\n\n\n\n\nGermany, the USA, and India are the countries with the most chess Grandmasters, having 77, 75, and 67, respectively. After the top 4 countries, which includes those named and Russia, there is a fairly steep drop off from 63 to 51 Grandmasters, which is Ukraine. Out of the top 10, there are 7 European countries, with the USA, India, and Israel being the only non-European countries. Numbers 5-10 are relatively close together, with each country only having a couple less Grandmasters then the one before it."
+  },
+  {
+    "objectID": "chess_ratings.html#sources",
+    "href": "chess_ratings.html#sources",
+    "title": "Chess Ratings",
+    "section": "Sources",
+    "text": "Sources\nData from [TidyTuesday, September 23, 2025](https://github.com/rfordatascience/tidytuesday/blob/main/data/2025/2025-09-23/readme.md), curated by Jessica Moore.\nOriginal source: FIDE (International Chess Federation). (2025). *Standard Rating List, September 2025*. https://ratings.fide.com/download_lists.phtml"
+  },
+  {
+    "objectID": "playoff_series_presentation.html",
+    "href": "playoff_series_presentation.html",
+    "title": "Cole Parra | Data Science Portfolio",
+    "section": "",
+    "text": "---\ntitle: \"Analyzing Playoff Series\"\nsubtitle: \"How series length changes the effects of home-field advantage and team skill\"\nauthor: \"Cole Parra\"\ndate: \"December 18, 2026\"\nformat:\n  revealjs:\n    scrollable: true\n    slide-number: true\n    show-slide-number: all\n    embed-resources: true\nexecute:\n  echo: false\n  warning: false\n  message: false\n---\n\n\n\n## The Question\n\n- Leagues decide champions with series of different lengths: one game, best of 3, 5, or 7\n- **Does a longer series actually make the better team more likely to win?**\n- **How much does home-field advantage matter?**\n\n\n## The Model\n\n- **p**: Team A's chance of winning one game (Team A is the higher seed)\n- **Series length**: best of 1, 3, 5, or 7\n- **Home-field advantage (hfa)**: added to p at home, subtracted on the road\n- Team A always gets the extra home game\n\n| Series | Team A home (H) / away (A) |\n|---|---|\n| Best of 1 | H |\n| Best of 3 | H, A, H |\n| Best of 5 | H, H, A, A, H |\n| Best of 7 | H, H, A, A, H, A, H |\n\n## How the Simulation Works\n\n1. Play one series game by game, using a random number to decide each game\n2. Stop when one team has enough wins (4 in a best of 7)\n3. Repeat **10,000 times** for each setting\n4. The share of series Team A won = its chance of winning the series\n\n\n\n## Team Skill\n\n- **Question:** If Team A is better, how much does a longer series help it win?\n- **No home-field advantage**, so the only difference is team skill\n- **x-axis:** Team A's chance of winning a single game (0.3 to 0.7)\n- **y-axis:** Team A's chance of winning the whole series\n- **One line for each series length** (best of 1, 3, 5, 7)\n- **Dashed line:** where the series chance equals the single-game chance\n\n\n\n\n## Result 1: Longer Series Help the Better Team\n\n\n::: {.cell}\n\n```{.r .cell-code}\n# Simulate every combination of p and series length with no home-field advantage\nlength_sims &lt;- expand_grid(\n  p = seq(0.3, 0.7, by = 0.05),\n  games = c(1, 3, 5, 7)\n) |&gt;\n  mutate(win_prob = map2_dbl(p, games, win_prob))\n\nggplot(length_sims, aes(x = p, y = win_prob, color = factor(games))) +\n  geom_line() +\n  geom_point() +\n  geom_abline(slope = 1, intercept = 0, linetype = \"dashed\", color = \"gray50\") +\n  labs(\n    x = \"Team A's single game win probability\",\n    y = \"Probability Team A wins the series\",\n    color = \"Best of (games)\"\n  )\n```\n\n::: {.cell-output-display}\n![](playoff_series_presentation_files/figure-html/unnamed-chunk-2-1.png){fig-alt='Line chart with four S-shaped curves, one for each series length. All curves cross at 0.5. Longer series bend further from the dashed diagonal line. At a single-game probability of 0.6, Team A wins about 60 percent of best of 1 series and about 71 percent of best of 7 series.' width=672}\n:::\n:::\n\n\nA team that wins 55% of its games only wins a best of 7 about **61%** of the time.\n\n## Home-Field Advantage\n\n- **Question:** If the teams are evenly matched, how much does home field help?\n- **Both teams have p = 0.5**, so the only difference is home-field advantage\n- Team A, the higher seed, gets the extra home game\n- **x-axis:** size of the home-field advantage (0 to 0.15), added to p at home and subtracted on the road\n- **y-axis:** Team A's chance of winning the series\n- **One line for each series length**\n\n\n\n## Result 2: Home Field Matters Most in Short Series\n\n\n::: {.cell}\n\n```{.r .cell-code}\n# Simulate evenly matched teams across home-field advantage values\nhfa_sims &lt;- expand_grid(\n  p = 0.5,\n  games = c(1, 3, 5, 7),\n  hfa = seq(0, 0.15, by = 0.015)\n) |&gt;\n  mutate(win_prob = pmap_dbl(list(p, games, hfa), win_prob))\n\nggplot(hfa_sims, aes(x = hfa, y = win_prob, color = factor(games))) +\n  geom_line() +\n  geom_point() +\n  labs(\n    x = \"Home-field advantage\",\n    y = \"Probability team with HFA wins\",\n    color = \"Best of (games)\"\n  )\n```\n\n::: {.cell-output-display}\n![](playoff_series_presentation_files/figure-html/unnamed-chunk-3-1.png){fig-alt='Line chart with four lines, one per series length, all starting at 0.5 with no home-field advantage. The best of 1 line rises fastest, to about 0.65 at an advantage of 0.15, while the best of 7 line rises the least, to about 0.55.' width=672}\n:::\n:::\n\n\nFor evenly matched teams at the largest advantage: **65%** in a best of 1 vs. **55%** in a best of 7.\n\n## Takeaways\n\n- **Team skill:** Longer series help the better team. A 70% team wins a best of 7 about 87% of the time.\n- **Home field:** Matters a lot in a single game (65% for an evenly matched team at the largest advantage), but only a little in a best of 7 (55%).\n- **For leagues:** Longer series give the better team the best chance. In single-game playoffs, seeding and home field matter more than which team is better."
+  },
+  {
+    "objectID": "sql_project.html",
+    "href": "sql_project.html",
+    "title": "Police Traffic Stops in Three Cities",
+    "section": "",
+    "text": "For this project, I used SQL to explore traffic stop data from the Stanford Open Policing Project. I chose three police departments from cities of different sizes, from different parts in the country, with Los Angeles, California; Lubbock, Texas; and Idaho Falls, Idaho. For these departments, I explored whether their stop patterns look alike for how the stops change from year to year and whether the stops were pedestrian stops compared to vehicular stops."
+  },
+  {
+    "objectID": "sql_project.html#introduction",
+    "href": "sql_project.html#introduction",
+    "title": "Police Traffic Stops in Three Cities",
+    "section": "",
+    "text": "For this project, I used SQL to explore traffic stop data from the Stanford Open Policing Project. I chose three police departments from cities of different sizes, from different parts in the country, with Los Angeles, California; Lubbock, Texas; and Idaho Falls, Idaho. For these departments, I explored whether their stop patterns look alike for how the stops change from year to year and whether the stops were pedestrian stops compared to vehicular stops."
+  },
+  {
+    "objectID": "sql_project.html#data",
+    "href": "sql_project.html#data",
+    "title": "Police Traffic Stops in Three Cities",
+    "section": "Data",
+    "text": "Data\n\nlibrary(tidyverse)\n\n# Connect to the traffic stop database\nSys.setenv(MARIADB_TLS_DISABLE_PEER_VERIFICATION = 1)\ncon_traffic &lt;- DBI::dbConnect(\n  RMariaDB::MariaDB(),\n  dbname = \"traffic\",\n  host = Sys.getenv(\"TRAFFIC_HOST\"),\n  user = Sys.getenv(\"TRAFFIC_USER\"),\n  password = Sys.getenv(\"TRAFFIC_PWD\"),\n  bigint = \"numeric\"\n)"
+  },
+  {
+    "objectID": "sql_project.html#stops-over-time",
+    "href": "sql_project.html#stops-over-time",
+    "title": "Police Traffic Stops in Three Cities",
+    "section": "Stops Over Time",
+    "text": "Stops Over Time\n\n-- Count stops per year in each city\nSELECT 'Los Angeles' AS city, YEAR(date) AS year, COUNT(*) AS num_stops\nFROM ca_los_angeles_2020_04_01\nWHERE date IS NOT NULL\nGROUP BY year\nUNION ALL\nSELECT 'Idaho Falls' AS city, YEAR(date) AS year, COUNT(*) AS num_stops\nFROM id_idaho_falls_2020_04_01\nWHERE date IS NOT NULL\nGROUP BY year\nUNION ALL\nSELECT 'Lubbock' AS city, YEAR(date) AS year, COUNT(*) AS num_stops\nFROM tx_lubbock_2020_04_01\nWHERE date IS NOT NULL\nGROUP BY year\nORDER BY city, year;\n\n\n# Plot stops per year with one panel per city\nggplot(stops_year, aes(x = year, y = num_stops)) +\n  geom_line() + \n  geom_point() + \n  facet_wrap(~ city, scales = \"free_y\") +\n  scale_x_continuous(breaks = c(2008, 2012, 2016)) + \n  scale_y_continuous(labels = scales::comma) +\n  labs(\n    title = \"Traffic Stops per Year in Three Cities\",\n    x = \"Year\",\n    y = \"Number of Stops\"\n  )\n\n\n\n\nNumber of traffic stops per year in each city.\n\n\n\n\n\n-- First and last stop date, and number of stops missing a date, in each city\nSELECT 'Los Angeles' AS city, MIN(date) AS first_date, MAX(date) AS last_date,\n       SUM(date IS NULL) AS missing_dates\nFROM ca_los_angeles_2020_04_01\nUNION ALL\nSELECT 'Idaho Falls' AS city, MIN(date) AS first_date, MAX(date) AS last_date,\n       SUM(date IS NULL) AS missing_dates\nFROM id_idaho_falls_2020_04_01\nUNION ALL\nSELECT 'Lubbock' AS city, MIN(date) AS first_date, MAX(date) AS last_date,\n       SUM(date IS NULL) AS missing_dates\nFROM tx_lubbock_2020_04_01;\n\n\ndate_range\n\n         city first_date  last_date missing_dates\n1 Los Angeles 2010-01-01 2018-06-23             2\n2 Idaho Falls 2008-08-13 2016-07-25             0\n3     Lubbock 2008-05-01 2018-04-30             0\n\n\nEach graph shows one city, with different scales due to the different sizes of the cities and differing numbers of stops. Even with their significantly different stop numbers, all three cities show a similar trend of a peak in the early 2010s, and then a decline. Idaho Falls shows the most steady decline. The lowest points are mostly the first and last years, because those years only have part of the data. Lubbock’s data run from May 2008 to April 2018, and Idaho Falls’ from August 2008 to July 2016. Los Angeles’ data start in January 2010 but end in June 2018. Only 2 stops in Los Angeles, and none in the other cities, are missing a date, so removing the WHERE clause would not change the graph.Pedestrian vs. Vehicular Stops\n\n-- Count pedestrian and vehicular stops in each city\nSELECT 'Los Angeles' AS city, type, COUNT(*) AS num_stops\nFROM ca_los_angeles_2020_04_01\nWHERE type IS NOT NULL\nGROUP BY type\nUNION ALL\nSELECT 'Idaho Falls' AS city, type, COUNT(*) AS num_stops\nFROM id_idaho_falls_2020_04_01\nWHERE type IS NOT NULL\nGROUP BY type\nUNION ALL\nSELECT 'Lubbock' AS city, type, COUNT(*) AS num_stops\nFROM tx_lubbock_2020_04_01\nWHERE type IS NOT NULL\nGROUP BY type\nORDER BY city, type;\n\n\nstops_type\n\n         city       type num_stops\n1 Idaho Falls pedestrian      3628\n2 Idaho Falls  vehicular    101186\n3 Los Angeles pedestrian   1283048\n4 Los Angeles  vehicular   4135353\n5     Lubbock pedestrian     69816\n6     Lubbock  vehicular    476285\n\n\n\n# Plot the share of each stop type by city\nggplot(stops_type, aes(x = city, y = num_stops, fill = type)) + \n  geom_col(position = \"fill\") +\n  scale_y_continuous(labels = scales::percent) +\n  labs(\n    title = \"Share of Pedestrian vs. Vehicular Stops by City\",\n    x = \"City\",\n    y = \"Percent of Stops\",\n    fill = \"Stop Type\"\n  )\n\n\n\n\nPercent of each city’s stops that were pedestrian or vehicular.\n\n\n\n\nEach bar is all of a city’s stops. Los Angeles had the most percentage of stops being pedestrian stops, with about 25%, then Lubbock, with about 13%, and Idaho Falls has the least with only around 3%. The percentage of pedestrian stops grows as the city’s population grows, which makes sense as denser cities have more people walking."
+  },
+  {
+    "objectID": "sql_project.html#conclusion",
+    "href": "sql_project.html#conclusion",
+    "title": "Police Traffic Stops in Three Cities",
+    "section": "Conclusion",
+    "text": "Conclusion\nIn this project, I pulled data from three tables from the Stanford Open Policing Project database and combined them with UNION ALL. I also used WHERE, GROUP BY, COUNT, YEAR, AS, and ORDER BY to do the data wrangling in SQL. I found that all the cities’ stops peaked in the early 2010s and then declined afterward, and that pedestrian stops came at a higher rate in Los Angeles than it did in the smaller cities. Some limitations were that the three data sets cover slightly different years, and they don’t all record the same variables, which limits the amount of comparisons we can do."
+  },
+  {
+    "objectID": "sql_project.html#citation",
+    "href": "sql_project.html#citation",
+    "title": "Police Traffic Stops in Three Cities",
+    "section": "Citation",
+    "text": "Citation\nPierson, E., Simoiu, C., Overgoor, J., Corbett-Davies, S., Jenson, D., Shoemaker, A., Ramachandran, V., Barghouty, P., Phillips, C., Shroff, R., & Goel, S. (2020). A large-scale analysis of racial disparities in police stops across the United States. Nature Human Behaviour, 4(7), 736–745. https://doi.org/10.1038/s41562-020-0858-1\nData from: The Stanford Open Policing Project. (2020). Stanford Open Policing Project data [Data set]. https://openpolicing.stanford.edu/data/"
+  },
+  {
+    "objectID": "index.html",
+    "href": "index.html",
+    "title": "ColeParra06.github.io",
+    "section": "",
+    "text": "Hi, I’m Cole Parra! I am a Student-Athlete at Pomona College in Claremont, California. I am very interested in Data Science and how you can apply it in a number of different fields. I love playing and watching sports, playing video games, and spending time with my friends and family. Check out my website to see some of the Data Science projects I’ve been working on!"
+  },
+  {
+    "objectID": "about.html",
+    "href": "about.html",
+    "title": "About",
+    "section": "",
+    "text": "About this site\n\n1 + 1\n\n[1] 2"
+  },
+  {
+    "objectID": "draftkings_ethics.html",
+    "href": "draftkings_ethics.html",
+    "title": "DraftKings Data Ethics",
+    "section": "",
+    "text": "DraftKings is an online gambling company that runs its’ business off of people losing money on sports betting and casino games. It offers promotions like payout boosters, free bets, and bonus money to incentivize people to keep playing and keep losing money. According to a 2026 investigation by New York Times, DraftKings built a machine learning model in 2023 that took customers’ betting history to give each person an “elasticity” score predicting how much money a person would lose if they were offered a promotion (Klavens et al. 2026). The higher score a person had, the more promotions they were offered (Klavens et al. 2026). Klavens et al. also report that the company shut down another project that was meant to predict whether customers were developing gambling issues (Klavens et al. 2026). Nishar argues that people who keep betting even though they are losing are the people that this model is targeting the most (Nishar 2026). The ethical dilemma is that this data could’ve been used to help protect these people, but instead it’s being used to target them."
+  },
+  {
+    "objectID": "draftkings_ethics.html#the-scenario",
+    "href": "draftkings_ethics.html#the-scenario",
+    "title": "DraftKings Data Ethics",
+    "section": "",
+    "text": "DraftKings is an online gambling company that runs its’ business off of people losing money on sports betting and casino games. It offers promotions like payout boosters, free bets, and bonus money to incentivize people to keep playing and keep losing money. According to a 2026 investigation by New York Times, DraftKings built a machine learning model in 2023 that took customers’ betting history to give each person an “elasticity” score predicting how much money a person would lose if they were offered a promotion (Klavens et al. 2026). The higher score a person had, the more promotions they were offered (Klavens et al. 2026). Klavens et al. also report that the company shut down another project that was meant to predict whether customers were developing gambling issues (Klavens et al. 2026). Nishar argues that people who keep betting even though they are losing are the people that this model is targeting the most (Nishar 2026). The ethical dilemma is that this data could’ve been used to help protect these people, but instead it’s being used to target them."
+  },
+  {
+    "objectID": "draftkings_ethics.html#consent-and-permission",
+    "href": "draftkings_ethics.html#consent-and-permission",
+    "title": "DraftKings Data Ethics",
+    "section": "Consent and Permission",
+    "text": "Consent and Permission\nInformed consent means that people understand how their data will be used when they agree to it. DraftKings users agree to the company’s privacy notice when they sign up or whenever the notice is changed, but the notice is vague and misleading. It says that they may “display interest-based ads” and “deliver customized or personalized content, information, and advertising” (DraftKings 2025). Delivering personalized content means DraftKings must be building a model from customer’s data, but the notice never explicity mentions machine learning or AI. A customer reading the privacy notice, which hardly any even do, would have no way to know that their history was being used to give them a score to try and predict how much money the company can win from them."
+  },
+  {
+    "objectID": "draftkings_ethics.html#data-used-in-unintended-ways",
+    "href": "draftkings_ethics.html#data-used-in-unintended-ways",
+    "title": "DraftKings Data Ethics",
+    "section": "Data Used in Unintended Ways",
+    "text": "Data Used in Unintended Ways\nAccording to Klavens et al., an input to the DraftKings elasticity model was another model’s estimate of how likely a customer was to stop gambling (Klavens et al. 2026). Having knowledge that a user could stop gambling could be used to help the customer, but instead DraftKings used it in a model to keep promotions going to the customers who are expected to lose more from them. Data that could have predicted gambling problems or whether a gambler was likely to stop ultimately ended up going into predicting how DraftKings could get the most money from people."
+  },
+  {
+    "objectID": "draftkings_ethics.html#improve-life-for-users",
+    "href": "draftkings_ethics.html#improve-life-for-users",
+    "title": "DraftKings Data Ethics",
+    "section": "Improve Life for Users",
+    "text": "Improve Life for Users\nThe Data Values and Principles manifesto says data teams should use data to improve the lives of their users (Data Values and Principles). DraftKings did the opposite with its model and used its data to try and get the most money possible from users with high elasticity scores. Klavens et al. highlight one gambler who lost almost $70,000, half of it on DraftKings, who received 40 promotions in just two weeks (Klavens et al. 2026). DraftKings is using its data to improve the company’s profits, not its users’ lives."
+  },
+  {
+    "objectID": "draftkings_ethics.html#data-made-publicly-available",
+    "href": "draftkings_ethics.html#data-made-publicly-available",
+    "title": "DraftKings Data Ethics",
+    "section": "Data Made Publicly Available",
+    "text": "Data Made Publicly Available\nDraftKings’ customer data and its models, including the one giving them elasticity scores, were kept private. They are only known because the New York Times interviewed more than 40 former DraftKings employees and looked at data not made available to the public (Klavens et al. 2026). Keeping the data private protects customers from having their betting history exposed. However, keeping the elasticity scores, as well as the ideas behind them, hidden means that the users would never know they are being targeted, and people outside the company would not even know it was happening."
+  },
+  {
+    "objectID": "draftkings_ethics.html#why-it-matters",
+    "href": "draftkings_ethics.html#why-it-matters",
+    "title": "DraftKings Data Ethics",
+    "section": "Why it matters",
+    "text": "Why it matters\nThe DraftKings case shows how data science can be used to serve a company at the expense of the people whose data is being analyzed. DraftKings benefits the most. It earned a reported $8.7 billion last year from sports and casino betting. (Klavens et al. 2026). The people harmed in this case are the users of DraftKings, specifically the ones who are given high elasticity scores. They are often people who continue to bet even though they lose money (Nishar 2026). The extra promotions put them and their families at an even higher financial risk. DraftKings’ ethical violations are definitely driven mainly by profit, but are also driven by surveillance and power. DraftKings tracks and uses every single bet that a customer makes, while keeping all of its models and data private. DraftKings has data and models that could be used to identify people who have gambling problems and even help people stop gambling, but instead it uses them to make more profit."
+  },
+  {
+    "objectID": "draftkings_ethics.html#references",
+    "href": "draftkings_ethics.html#references",
+    "title": "DraftKings Data Ethics",
+    "section": "References",
+    "text": "References\nKlavens, Alex, Walt Bogdanich, and Jenny Vrentas. “At DraftKings, AI Targets the Gamblers Likeliest to Lose.” *The New York Times*, 19 Sept. 2026, &lt;https://www.nytimes.com/2026/09/19/business/draftkings-ai.html&gt;.\nNishar, Devanshi. “DraftKings Is Using AI to Supercharge the Harms of Online Behavioral Advertising.” *Electronic Frontier Foundation*, 24 Sept. 2026, &lt;https://www.eff.org/deeplinks/2026/09/draftkings-using-ai-supercharge-harms-online-behavioral-advertising&gt;.\nDraftKings. “Privacy Notice.” *DraftKings Sportsbook*, 21 May 2025, &lt;https://sportsbook.draftkings.com/legal/privacy-notice&gt;. Accessed 25 Nov. 2026.\nData Values and Principles. \"Data Values and Principles Manifesto.\" &lt;https://datapractices.org/manifesto/&gt;. Accessed 25 Nov. 2026."
+  },
+  {
+    "objectID": "ufc_fights.html",
+    "href": "ufc_fights.html",
+    "title": "UFC Fights",
+    "section": "",
+    "text": "The UFC (Ultimate Fighting Championship) is a mixed martial arts fighting promotion. These fights can end by Knockout or Technical Knockout, submission, a judges’ decision, or some other rare cases. This Tidy Tuesday analysis analyzes the rate of how UFC fights finish over time."
+  },
+  {
+    "objectID": "ufc_fights.html#introduction",
+    "href": "ufc_fights.html#introduction",
+    "title": "UFC Fights",
+    "section": "",
+    "text": "The UFC (Ultimate Fighting Championship) is a mixed martial arts fighting promotion. These fights can end by Knockout or Technical Knockout, submission, a judges’ decision, or some other rare cases. This Tidy Tuesday analysis analyzes the rate of how UFC fights finish over time."
+  },
+  {
+    "objectID": "ufc_fights.html#analysis",
+    "href": "ufc_fights.html#analysis",
+    "title": "UFC Fights",
+    "section": "Analysis",
+    "text": "Analysis\n\nlibrary(tidyverse)\n\n# Load the UFC fight data from TidyTuesday\nufc_fights &lt;- readr::read_csv('https://raw.githubusercontent.com/rfordatascience/tidytuesday/main/data/2026/2026-07-07/ufc_fights.csv')\n\n\n# Group each fight's method into 4 categories, then find the prop. of each per year\nfinish_by_year &lt;- ufc_fights |&gt;\n  mutate(\n    year = year(date),\n    finish = if_else(str_detect(method, \"KO\"), \"KO/TKO\",\n             if_else(str_detect(method, \"Submission\"), \"Submission\",\n             if_else(str_detect(method, \"Decision\"), \"Decision\",\n                     \"Other\")))\n  ) |&gt;\n  count(year, finish) |&gt;\n  group_by(year) |&gt;\n  mutate(prop = n / sum(n)) |&gt;\n  ungroup()\n\n\n# Plot of the proportion of each finish over time \nfinish_by_year |&gt;\n  ggplot(aes(x = year, y = prop, color = finish)) + \n  geom_line(linewidth = 0.67) +\n  geom_point() + \n  labs(\n    x = \"Year\",\n    y = \"Proportion of fights\",\n    color = \"Method\",\n    title = \"Method of UFC fight finishes over time\"\n  )\n\n\n\n\nProportion of UFC fights each year that ended by decision, KO/TKO, submission, or another way of finish.\n\n\n\n\nIn the first years of the UFC, decisions were very rare, and most fights ended by a KO/TKO or a submission. In the very initial years submissions were by far the most common method of finish. As the UFC heads into the late 1990s and the 2000s, you can see a clear trend of more and more fights ending in decision. All methods of finishes besides those labeled other fluctuate heavily by year throughout the 2000s, but the overall trend shows an increase in decisions and a decrease in KO/TKOS. Once you reach 2010, the trend of method of finishes become much more stable around the proportions that we have today, which is around half of fights ending in a decision, around 32% ending in a KO or TKO, and around 18% ending in submission. Throughout all years of the UFC fights ending in “other” ways, like disqualifications and no contests have remained incredibly rare, at a rate of around 1%."
+  },
+  {
+    "objectID": "ufc_fights.html#sources",
+    "href": "ufc_fights.html#sources",
+    "title": "UFC Fights",
+    "section": "Sources",
+    "text": "Sources\nData from [TidyTuesday, July 7, 2026](https://github.com/rfordatascience/tidytuesday/blob/main/data/2026/2026-07-07/readme.md), curated by Benjamin Smith.\nOriginal source: Smith, B. *fightr: UFC Fight and Athlete Data* (R package). https://github.com/benyamindsmith/fightr. The package compiles data from [UFCStats](http://ufcstats.com/), UFC athlete profiles, Kaggle, and the Octagon API."
+  }
+]
