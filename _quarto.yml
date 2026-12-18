@@ -3,7 +3,7 @@ project:
   output-dir: docs
 
 website:
-  title: "Cole Parra website"
+  title: "Cole Parra | Data Science Portfolio"
   navbar:
     left:
       - href: index.qmd
