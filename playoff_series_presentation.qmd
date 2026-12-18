@@ -1,5 +1,4 @@
-````         
----
+ ---
 title: "Analyzing Playoff Series"
 subtitle: "How series length changes the effects of home-field advantage and team skill"
 author: "Cole Parra"
@@ -163,4 +162,3 @@ For evenly matched teams at the largest advantage: **65%** in a best of 1 vs. **
 - **Team skill:** Longer series help the better team. A 70% team wins a best of 7 about 87% of the time.
 - **Home field:** Matters a lot in a single game (65% for an evenly matched team at the largest advantage), but only a little in a best of 7 (55%).
 - **For leagues:** Longer series give the better team the best chance. In single-game playoffs, seeding and home field matter more than which team is better.
-````
