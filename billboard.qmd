@@ -19,12 +19,16 @@ The Billboard Hot 100 is the ranking of the 100 most popular songs in the United
 ## Analysis
 
 ```{r}
+3 # Load the weekly Hot 100 song data
 library(tidyverse)
 
 billboard <- read_csv("data/billboard.csv")
 ```
 
+Each row in the data is one song on one week's Hot 100 chart, counting from August 1958 to May 2021. 'week_id' (chart date), 'song' (title), 'performer' (artist), and 'weeks_on_chart' (# of weeks on the chart) are used. To make sure each song is only on there once, it only keeps the songs first week on the chart.
+
 ```{r}
+# Keep each song's first week on the chart and add its year and decade
 songs <- billboard |>
   filter(weeks_on_chart == 1) |>
   mutate(
@@ -36,7 +40,12 @@ songs <- billboard |>
 
 ### How songs are collaborated on over time
 
+It seems like more and more throughout the years that top songs contained features and multiple artists. I wanted to see if collaborations have actually become more common.
+
 ```{r}
+#| fig-cap: "Proportion of new Hot 100 songs each year credited to more than one artist."
+#| fig-alt: "Line chart of the proportion of new Hot 100 songs with multiple artist on it from 1958 to 2021. It starts around 5%, rises to 16% in the late 1960s, but goes back to around 5% until the mid 90s. After 1995 it starts climbing steadily to aroun 37% in 2021."
+# Count songs with multiple artists, then plot each years prop.
 songs <- songs |>
   mutate(
     collaboration = str_detect(performer, "Featuring|Feat\\.|&| x | With |Duet")
@@ -57,18 +66,22 @@ songs |>
   
 ```
 
-Songs that have been collaborated on, which include songs that have someone featured or have multiple artists credited, have greatly increased since the Billboard Hot 100 was introduced in 1958. There was a little jump up to about 16% of songs in the late 1960s, but else wise the proportion stayed very low until the mid 1990s. Around 1995, the collaboration rate in the Hot 100 started rapidly increasing to where we were in 2021, which is around 37%.
+Songs that have been collaborated on, which include songs that have someone featured or have multiple artists credited, have greatly increased since the Billboard Hot 100 was introduced in 1958. There was a little jump up to about 16% of songs in the late 1960s, but otherwise the proportion stayed very low until the mid 1990s. Around 1995, the collaboration rate in the Hot 100 started rapidly increasing to where we were in 2021, which is around 37%.
 
 ### Songs that start with "I" vs "You"
 
+Many songs titles come from the singer saying something about them self ("I"), and from the singer saying something about the person the song is directed to ("You"). I wanted to see which one is more common, and if that has changed over time.
+
 ```{r}
+#| fig-cap: "Proportion of new Hot 100 songs in each decade whose title starts with 'I' or 'You'."
+#| fig-alt: "Bar chart of each decade from the 1950s to the 2020s. In every decade, more songs start with I than You. Titles starting with I are around 7% in the 90s and fall to around 2% in the 2020s. Titles starting with You are around 2.5% in the 90s, but fall to around 1% in the 2020s."
+# Find titles starting with "I" and "You" and plot the prop. by decade
 songs |>
   mutate(first_word = str_extract(song, "^(I|You)(?=\\s|')")) |>
   count(decade, first_word) |>
   group_by(decade) |>
   mutate(prop = n / sum(n)) |>
   filter(!is.na(first_word)) |>
-  mutate(first_word = fct_relevel(first_word, "I", "You")) |>
   ggplot(aes(x = decade, y = prop, fill = first_word)) + 
   geom_col(position = "dodge") + 
   labs(
@@ -79,11 +92,16 @@ songs |>
   )
 ```
 
-The two most popular ways song titles start is with "I" and "You". This plot, which includes songs that have an I or You followed by an ', like I'm and You're, shows how more songs have started with "I" in every decade throughout history. The difference was highest in the 1960s, where around 7.5% percent of songs started with "I" and only around 2.5% of songs started with "You". Since the 1990s, the amount of songs on the Hot 100 starting with either word has starkly decreased, with "I" being more than 3 times less common, and "You" being half as common.
+"I" is the most common start of the title in Hot 100 titles, and "You" is the third most common. This plot, which includes songs that have an I or You followed by an ', like I'm and You're, shows how more songs have started with "I" in every decade throughout history. The difference was highest in the 1960s, where around 7.5% of songs started with "I" and only around 2.5% of songs started with "You". Since the 1990s, the number of songs on the Hot 100 starting with either word has starkly decreased, with "I" being more than 3 times less common, and "You" being half as common.
 
 ### How song title length has changed over time
 
+Song titles today seem shorter than they were in the past. I wanted to see if they really are, so I looked at how the average number of words titles has changed over time.
+
 ```{r}
+#| fig-cap: "Average number of words in the titles of new Hot 100 songs each year."
+#| fig-alt: "Line chart of the average number of words in Hot 100 song titles from 1958 to 2021. It rises from aroun 3.2 words in 1958 to a peak of around 4.1 words in 1970. It then declines pretty steadily besides a small bump in the late 90s, to 2.5 words in 2021."
+# Count the words in each title and plot the average per year
 songs |>
   mutate(num_words = str_count(song, "\\S+")) |>
   group_by(year) |>
@@ -97,7 +115,7 @@ songs |>
   )
 ```
 
-The amount of words per song title in the Hot 100 has decreased severely since 1970. From its' creation, the average length increases until it reaches around 4.1 words per title in 1970, where it pretty steadily decreases besides a surge up in the late 1990s. After that though, it continues to decrease to where we are today, at less then 2.5 words per title.
+The number of words per song title in the Hot 100 has decreased severely since 1970. When the chart started in 1958, the average title length increased until it reached about 4.1 words in 1970. After that, it decreased fairly steadily besides a surge up in the late 1990s. After that though, it continues to decrease to where we are today, at fewer then 2.5 words per title.
 
 ## Sources
 

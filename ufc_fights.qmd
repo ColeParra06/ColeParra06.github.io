@@ -5,7 +5,7 @@ description: |
 author: Cole Parra
 date: September 29, 2026
 format: html
-excecute: 
+execute: 
   message: false
   warning: false
 ---
@@ -19,10 +19,12 @@ The UFC (Ultimate Fighting Championship) is a mixed martial arts fighting promot
 ```{r}
 library(tidyverse)
 
+# Load the UFC fight data from TidyTuesday
 ufc_fights <- readr::read_csv('https://raw.githubusercontent.com/rfordatascience/tidytuesday/main/data/2026/2026-07-07/ufc_fights.csv')
 ```
 
 ```{r}
+# Group each fight's method into 4 categories, then find the prop. of each per year
 finish_by_year <- ufc_fights |>
   mutate(
     year = year(date),
@@ -38,6 +40,9 @@ finish_by_year <- ufc_fights |>
 ```
 
 ```{r}
+#| fig-cap: "Proportion of UFC fights each year that ended by decision, KO/TKO, submission, or another way of finish."
+#| fig-alt: "Line chart showing how UFC fights have ended from 1994 to 2026. In the early years, most fights ended by submission or KO/TKO, and rarely by decision. Decision levels rise throughout the 2000s, and from 2010 and on the proportions level at around 0.5 decisions, 0.3 KO/TKO, and 0.2 submissions. Barely any fights end by other methods."
+# Plot of the proportion of each finish over time 
 finish_by_year |>
   ggplot(aes(x = year, y = prop, color = finish)) + 
   geom_line(linewidth = 0.67) +

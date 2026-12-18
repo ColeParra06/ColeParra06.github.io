@@ -5,7 +5,7 @@ description: |
 author: Cole Parra
 date: September 30, 2026
 format: html
-excecute:
+execute:
   message: false
   warning: false
 ---
@@ -19,10 +19,14 @@ The International Chess Federation, FIDE, releases the ratings for chess players
 ```{r}
 library(tidyverse)
 
+# Load the September 2025 FIDE chess ratings from Tidy Tuesday
 fide_ratings_september <- readr::read_csv('https://raw.githubusercontent.com/rfordatascience/tidytuesday/main/data/2025/2025-09-23/fide_ratings_september.csv')
 ```
 
 ```{r}
+#| fig-cap: "The ten countries with the most chess Grandmasters from FIDE September 2025 ratings."
+#| fig-alt: "Bar chart of the ten countries with the most chess Grandmasters. Germany has the most with 77, followed by the USA with 75, India with 67, and Russia with 63. There is a drop to Ukraine with 51, France with 49, Serbia with 47, Spain with 46, Israel with 43, and Poland with 42."
+# Count Grandmaster per country and plot the top 10 with a bar chart
 fide_ratings_september |>
   filter(title == "GM") |>
   count(fed, sort = TRUE) |>

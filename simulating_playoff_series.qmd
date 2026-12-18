@@ -1,5 +1,5 @@
 ---
-title: "Project 3: Simulating Playoff Series Length"
+title: "Simulating Playoff Series Length"
 description: "Simulating sports playoff series to see how series length and home-field advantage affect who wins."
 execute:
   warning: false
@@ -33,6 +33,7 @@ Best of 7: home, home, away, away, home, away, home
 play_series() will play one game at a time until a team has won the majority, and returns 'TRUE' if team A won.
 
 ```{r}
+# Which games Team A plays at home (TRUE) or away (FALSE) for each series length
 home_schedule <- list(
   '1' = c(TRUE),
   '3' = c(TRUE, FALSE, TRUE),
@@ -40,6 +41,7 @@ home_schedule <- list(
   '7' = c(TRUE, TRUE, FALSE, FALSE, TRUE, FALSE, TRUE)
 )
 
+# Play a series one game at a time until one team has won enough games. Returns TRUE if Team A wins
 play_series <- function(p, games = 7, hfa = 0) {
   home <- home_schedule[[as.character(games)]]
   needed <- (games + 1) / 2
@@ -66,7 +68,7 @@ play_series <- function(p, games = 7, hfa = 0) {
 A series is random, so to estimate the probability that Team A wins, the function win_prob() uses map_lgl() to play the series 2000 times and returns the prop. that Team A won.
 
 ```{r}
-win_prob <- function(p, games, hfa = 0, reps = 2000) {
+win_prob <- function(p, games, hfa = 0, reps = 10000) {
   map_lgl(1:reps, \(i) play_series(p, games, hfa)) |> mean()
 }
 ```
@@ -76,9 +78,12 @@ win_prob <- function(p, games, hfa = 0, reps = 2000) {
 I will turn off hfa and vary Team A's p from 0.3 to 0.7 for each series length, and using map2_dbl(), run the simulation with every combination.
 
 ```{r}
+#| fig-cap: "Probability that Team A wins the series by its single-game win probability and series length. Home field advantage is not a factor."
+#| fig-alt: "A line chart with four different curved lines. The lines for the best of 3, 5, and 7 games are s shaped, while the best of 1 is a stright line that follows the dashed-diagonal line, where series and single-game probability are equal. The longer series bend further from it. At a single-game pobability of 0.6, Team A win around 60% of best of 1 series, 65% of best of 3, 68% of best of 5, and 71% of best of 7."
 p_values <- seq(0.3, 0.7, by = 0.05)
 game_values <- c(1, 3, 5, 7)
 
+# Simulate every combination of p and series length, and plots with a line chart
 length_sims <- tibble(
   p = rep(p_values, times = length(game_values)),
   games = rep(game_values, each = length(p_values))
@@ -102,8 +107,11 @@ Every one of the curves passes through right around 0.5. This shows that if team
 Next, we will put two evenly matched teams against each other, so any the only difference in p for the two teams will come from home-field advantage. I will vary the advantage from 0 to 0.15 for all the of the different length of the series. I will do this using pmap_dbl(), because there will be three changing inputs.
 
 ```{r}
+#| fig-cap: "Probability that the team with home-field advantage wins the series when both teams are evenly matched, by the size of the advantage and series length."
+#| fig-alt: "A line chart with four lines, one per series length. All of them start at 0.5 when there is no home-field advantage. The best of 1 line rises the quickest, to around 0.65. The best of 3 rises to about 0.58, best of 5 to about 0.56, and the best of 7 to about 0.55."
 hfa_values <- seq(0, 0.15, by = 0.015)
 
+# Simulate evenly matched teams across different home-field advantage values, then plots with a line chart
 hfa_sims <- tibble(
   p = 0.5,
   games = rep(game_values, each = length(hfa_values)),
@@ -126,4 +134,4 @@ As expected, having no hfa effect at all, all 4 different series length are scat
 
 ## Conclusion
 
-I wrote a function that simulates a playoff series game by game, and used map_lgl(), map2_dbl(), pmap_dbl() to estimate series win probabilities across different team strengths, series lengths, and effects of home-field advantage. Longer series do slightly favor the better team, while series between closely matched teams are mostly 50/50 at any length. Home-field advantage gives the higher ranked team a large advantage in short series, but only a small advantage in a best of 7. These results suggest that leagues that have longer series usually have the best team win more often, while leagues that have shorter series usually favor a teams ranking and home-field advantage rather then the strength of the team.
+I wrote a function that simulates a playoff series game by game, and used map_lgl(), map2_dbl(), pmap_dbl() to estimate series win probabilities across different team strengths, series lengths, and effects of home-field advantage. Longer series do slightly favor the better team, while series between closely matched teams are mostly 50/50 at any length. Home-field advantage gives the higher ranked team a large advantage in short series, but only a small advantage in a best of 7. These results suggest that leagues that have longer series usually have the best team win more often, while leagues that have shorter series usually favor a teams ranking and home-field advantage rather than the strength of the team.
